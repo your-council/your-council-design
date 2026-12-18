@@ -193,3 +193,246 @@ Small screens first. The concepts were drawn at a phone width (~360–500px), so
 - Vertical rhythm comes from `.section` and the spacing scale. Never a one-off margin or pixel value.
 - The homepage header (`.home-header__inner`) is a three-column grid from 40rem: `.home-header__content` spans columns one and two, and column three is empty. Below 40rem there is one column.
 - A page never gets its own grid. If a new arrangement is needed, add a `.grid--n` modifier here.
+
+## 7. Two sites, one system
+
+The project is two **independent, self-contained static sites**, both built from the same design system:
+
+| Folder | What it is | Deployed |
+|---|---|---|
+| `Your Council Wireframes – Demo` | A worked example of a real council site: the thing to click through and judge. | https://your-council-wireframes-demo.space.fast/ (linked from the docs utility bar) |
+| `Your Council Wireframes – Docs` | Documentation: the project overview, every component with a live preview and copyable markup, and the token tables. | https://your-council-wireframes-docs.space.fast/ (nothing links to it yet — share the URL directly) |
+
+Splitting them keeps docs cruft (sidebar nav, code blocks, reference tables) off pages that are meant to look like a real council site, and stops the docs from having to pretend to be one.
+
+```
+Your Council/
+├── DESIGN.md                     this file
+├── SITEMAP.md                    the page structure the demo is building towards (§14)
+├── Concepts/                      three concept mockups (PNG, colour) — reference only
+├── Your Council Wireframes – Demo/
+│   ├── index.html                 council homepage: home header band with welcome text and labelled search, popular tasks, services, callout
+│   ├── transport-and-streets.html the one fully built section page (Concept 1)
+│   ├── roads-and-highways.html    topic homepage: page header band, intro, three link lists
+│   ├── report-a-pothole.html      content page: default breadcrumb, narrow column, start button
+│   ├── 404.html                   page not found: h1 and three paragraphs, no breadcrumb, no feedback
+│   ├── css/
+│   │   └── styles.css             the whole design system: tokens, base, layout, components
+│   └── js/
+│       └── components.js          accordion + header toggles
+└── Your Council Wireframes – Docs/
+    ├── index.html                 overview, how to use the system, navigation concepts
+    ├── components.html            every component: live preview + copyable markup
+    ├── tokens.html                tokens as reference tables (ramp, aliases, type, spacing, structure)
+    ├── roadmap.html               where the system is now and what comes next
+    ├── 404.html                   page not found, reduced docs shell
+    ├── css/
+    │   ├── styles.css             byte-identical mirror of the demo stylesheet
+    │   └── docs.css               docs-only chrome, additive on the shared tokens
+    └── js/
+        ├── components.js          byte-identical mirror of the demo behaviour file
+        └── docs.js                builds the copyable samples (docs tooling only)
+```
+
+**The mirror rule.** Each site has to stay deployable on its own, so neither links across to the other's files. `css/styles.css` and `js/components.js` therefore exist **twice, and must stay byte-identical**. There is no build step to enforce that, so it is a manual rule:
+
+> Change a component → change it in `Demo/css/styles.css` **and** `Docs/css/styles.css` in the same commit. Same for `js/components.js`. If the two ever diverge, the docs are lying about the demo.
+
+There is no `/components` folder of isolated partials, and no `assets/icons` folder yet: `docs/components.html` replaced the partials with a live preview next to its markup, and icons are still placeholder glyphs (§11).
+
+Folder names contain spaces and an en dash, which is awkward for scripts and URLs. Keep them for now (both sites are published from these folders); when the framework is packaged for other teams, rename to `demo/` and `docs/`.
+
+### 7.1 Hosting and URLs
+
+Both sites are published as plain static files on **Spacefast**, uploaded folder by folder: `index.html` at the site root, with `css/` and `js/` preserved as subfolders. There is no server logic and no build step, so the same two folders are the deployable artefact for any static host.
+
+| Environment | URL |
+|---|---|
+| Demo (live) | https://your-council-wireframes-demo.space.fast/ |
+| Docs (live) | https://your-council-wireframes-docs.space.fast/ |
+
+**Source and deployment.** Each site has its own repo in the `your-council` GitHub organisation: `your-council/your-council-wireframes-demo` and `your-council/your-council-wireframes-docs`. Shared records live in `your-council/your-council-design`. Both site repos are connected to their Spacefast spaces, and the first build from each repo is live at the URLs above. The five hard-coded demo URLs do not change while the sites stay on Spacefast.
+
+Checked against the live sites on 2026-12-07: all five pages return 200, `css/*.css` and `js/*.js` are byte-identical to the local files, and no page loses content in transit. The host adds markup at serve time — an editor script, an `og:image`/`twitter:card` pair from its screenshot service, and a data-URI favicon — so **"View source" is not the file on disk**. Copy markup from the folder, never from the browser.
+
+**The host rewrites `.html` to extensionless URLs.** `transport-and-streets.html` 308-redirects to `/transport-and-streets`, `index.html` to `/`, `components.html` to `/components`, `tokens.html` to `/tokens`, `roadmap.html` to `/roadmap`. That canonical form has no trailing slash, which is why relative `css/` and `js/` paths still resolve there.
+
+> **Keep the `.html` extension in the source.** Both hosts serve `/page.html`; only Spacefast also serves `/page`. A link written `components.html` works on both, a link written `components` works on one. The redirect is a host convenience, not a URL scheme to adopt.
+
+**Only the demo's origin is hard-coded**, in five places: the docs utility bar on `index.html`, `components.html`, `tokens.html` and `roadmap.html`, and the URL table above. Everything else is relative, so either site also works from a subpath such as `https://<user>.github.io/<repo>/` without a single link change.
+
+**Indexing is blocked by the host, not by the files.** Spacefast serves `robots.txt` with `Disallow: /` plus an `x-robots-tag: noindex, nofollow` header while the content is still being developed. Neither travels with the folder: on another host both sites become indexable unless a `robots.txt` and a `<meta name="robots" content="noindex">` are added.
+
+**Cache.** Pages come back `s-maxage=600, max-age=0, must-revalidate`: browsers revalidate on every load, but the host edge may keep serving a copy for up to ten minutes after an upload. A change that does not appear is cache, not a failed upload.
+
+**Google Fonts is the only third-party request** (§2). If it is blocked, every page falls back to the system stack, and the type specimen on `tokens.html` no longer shows the real face.
+
+**Moving to GitHub Pages** — one repo per site: push the *contents* of each folder to the repo root so `index.html` is top level, add an empty `.nojekyll` to skip Jekyll, add a `.gitignore` containing `.DS_Store` (macOS recreates it, and it must not be published), then update the five demo URLs above.
+
+## 8. Design tokens
+
+No colour beyond a greyscale ramp. This keeps every future skin (light, dark, high-contrast, branded) equally possible, and forces layout decisions to be justified by contrast and spacing instead of colour. **Components reference the semantic aliases, never the raw greys** — the style guide stage is then a token swap, not a component rewrite.
+
+```css
+:root {
+  /* Greyscale ramp — swap for brand colour at style-guide stage */
+  --grey-0: #fff;
+  --grey-10: #f5f5f5;
+  --grey-20: #e0e0e0;
+  --grey-40: #b0b0b0;
+  --grey-60: #757575;
+  --grey-80: #333;
+  --grey-100: #000;
+
+  /* Semantic aliases — reference these in components, not the raw greys */
+  --color-page-bg: var(--grey-10);          /* page background, open header panel, active toggle */
+  --color-surface: var(--grey-0);           /* cards, header, inputs, feedback, footer */
+  --color-surface-muted: var(--grey-20);    /* callout, code blocks, toggle hover */
+  --color-page-header-bg: var(--grey-20);   /* full-width page header band */
+  --color-border: var(--grey-40);           /* input borders */
+  --color-border-subtle: var(--grey-20);    /* cards, tiles, header/footer hairlines */
+  --color-border-strong: var(--grey-100);   /* buttons, active toggle underline, footer rule */
+  --color-text: var(--grey-100);
+  --color-text-muted: var(--grey-60);
+  --color-focus: var(--grey-100);
+  --color-topbar-bg: var(--grey-100);
+  --color-topbar-text: var(--grey-0);
+  --color-action-bg: var(--grey-100);       /* search submit button */
+  --color-action-text: var(--grey-0);
+
+  --font-body: "Atkinson Hyperlegible", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* GOV.UK type scale. Small-screen values; large screens override from 40rem. */
+  --text-16: 1rem;        --leading-16: 1.25rem;
+  --text-19: 1.1875rem;   --leading-19: 1.5625rem;
+  --text-24: 1.3125rem;   --leading-24: 1.5625rem;
+  --text-27: 1.3125rem;   --leading-27: 1.5625rem;
+  --text-36: 1.6875rem;   --leading-36: 1.875rem;
+  --text-48: 2rem;        --leading-48: 2.1875rem;
+  --text-80: 3.3125rem;   --leading-80: 3.4375rem;
+
+  /* Spacing scale (4px base) */
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Structure */
+  --radius: .375rem;              /* 6px, softened corners on cards, tiles, buttons, inputs, callouts */
+  --border-width: 2px;            /* component edges — borders define shape and take up space */
+  --border-width-thin: 1px;       /* hairlines and small icon circles */
+  --content-max-width: 75rem;
+  --bp-large: 40rem;              /* one breakpoint: small screens, then large */
+}
+@media (min-width: 40rem) {
+  :root {
+    --text-24: 1.5rem;    --leading-24: 1.875rem;
+    --text-27: 1.6875rem; --leading-27: 1.875rem;
+    --text-36: 2.25rem;   --leading-36: 2.5rem;
+    --text-48: 3rem;      --leading-48: 3.125rem;
+    --text-80: 5rem;      --leading-80: 5rem;
+  }
+}
+```
+
+Notes on the values, so nobody "fixes" them by accident:
+
+- `--radius` is **6px, not 0**. The concept mockups use softened corners and the built pages follow them; the earlier "sharp corners" idea was dropped.
+- `--border-width` is 2px so component edges are visible against a 1px-hairline world; `--border-width-thin` exists specifically for dividers and small circles.
+- The focus outline is a hard-coded 3px in `:focus-visible`, not a token: outlines are reserved for keyboard focus and must never be reused as a component edge.
+- `--color-page-bg` is grey-10 and `--color-surface-muted` is grey-20. Cards, header, feedback and footer are white and sit *on* the grey page, so surfaces read as raised without shadows.
+- The type scale is the [GOV.UK type scale](https://design-system.service.gov.uk/styles/type-scale/); every line height is a multiple of 5px. `24` and `27` are intentionally the same size below 40rem (21px) — that is how the GOV.UK scale behaves; 27 is for exceptional use only.
+- The old named sizes (`--text-xs` … `--text-2xl`) are gone. Do not reintroduce them.
+
+**Typeface.** Atkinson Hyperlegible, free, designed by the Braille Institute to maximise legibility for low-vision readers — which puts real weight behind §10 rather than just documenting it. It does not read as final branding, so it stays honest as a placeholder. Only 400 and 700 exist; there is **no medium weight token**, and a request for one renders as regular. It is one token (`--font-body`), so a council's brand face is a one-line change later, with a system-stack fallback so no page is ever left without a legible face.
+
+## 9. Naming conventions
+
+- **CSS**: BEM-ish — `.component`, `.component__part`, `.component--variant` (`.task-tile`, `.task-tile__label`, `.task-tile--inline`). Variants modify the shared component; they never duplicate it.
+- **Files**: kebab-case. Demo pages are named after the service slug (`transport-and-streets.html`). Docs pages are named after their subject (`components.html`, `tokens.html`). One stylesheet per site plus one docs-only stylesheet; there are no per-component files.
+- **Tokens**: `--category-noun` (`--color-border-subtle`, `--space-4`), and the numeric step is the value's role, not its pixel count. Type tokens are `--text-<px>` / `--leading-<px>` at the small-screen size.
+- **Icons**: when real icons arrive, name them for meaning, not appearance (`icon-pothole.svg`, not `icon-triangle.svg`), so a later icon swap does not require renaming references.
+- **Concept files** live in `/Concepts` as images and are reference-only; they are not pages and do not get built.
+
+## 10. Accessibility (non-negotiable, even in wireframes)
+
+Wireframe stage is exactly when structural accessibility is cheapest. Retrofitting semantics after visual design is far more expensive.
+
+- Real heading hierarchy on every page: one `h1`, no skipped levels. Section headings are `h2`; card and accordion headings are `h3`. Never fake a heading with a styled `<div>` or `<strong>`.
+- Icon-only controls carry visually hidden text (`.visually-hidden`). Placeholder `.icon` glyphs next to real text are `aria-hidden="true"`.
+- **Forms use visible labels, never placeholder text.** Every field has a `<label for>` that stays visible above it (`.search-label`). Placeholder text disappears as soon as the user types and is not a reliable label for assistive technology or translation, so no form in either site uses the `placeholder` attribute.
+- Header toggles are `<button aria-expanded aria-controls>`; panels are authored open and collapsed by JS, so menu links and search survive with no JavaScript. Escape closes an open panel and returns focus to its toggle.
+- The accordion is a real button with `aria-expanded` and `aria-controls` inside a heading; its content is in the DOM in the markup, not injected by script.
+- Focus is always visible: a 3px solid `--color-focus` outline with 2px offset, inverted (`--color-topbar-text`, offset −3px) on the black utility bar. Check every interactive component with keyboard only.
+- Colour must never be the only signal. There is none yet, and when colour arrives, update types, statuses and errors must also carry an icon and text.
+- Contrast: body text is grey-100 on white or grey-10. Muted text (grey-60) clears 4.5:1 **on white only** — it is 4.2:1 on the grey-10 page background, so `--color-text-muted` belongs on white surfaces (it is currently used only by `.site-footer__note`). Don't go lighter than grey-60 for text anywhere.
+- The page feedback band is a labelled `<section>` with its own `h2`, outside `<main>`, so it reads after the page content and before the footer links.
+
+## 11. What is deliberately out of scope right now
+
+- **Colour, brand marks, imagery and real iconography.** Task tiles, the callout and the badges all use letter/glyph placeholders inside `.icon`; the concept mockups show outline pictograms, and `assets/icons` does not exist yet.
+- **Marketing page patterns.** §1 argues these are the framework's differentiator, but none are built: no hero, no feature panel, no campaign band, no image-with-text block. Do not add them ad hoc to the demo — add them as components with a docs entry first.
+- **Final copy and microcopy.** Labels are illustrative.
+- **CMS binding.** Components take static props; data-binding is a stage 3 concern, alongside evaluating Jadu alignment.
+- **More breakpoints than small and large**, and dark or high-contrast modes. Both need real content and a palette first.
+- **A shared build or a shared stylesheet file.** The mirror rule (§7) is manual by design until there is a build step.
+
+## 12. Roadmap
+
+1. ✅ Three navigational concepts sketched (`/Concepts`).
+2. ✅ Shared greyscale component CSS written.
+3. ✅ Split into a demo site and a docs site.
+4. ✅ Header and card styling taken from the concept mockups, still greyscale.
+5. ✅ Header Menu and Search work as in-flow toggles.
+6. ✅ Page feedback band and the full footer.
+7. ✅ Page header band for service/topic homepages, with the in-header breadcrumb variant.
+8. ✅ Typeface documented separately; type scale aligned to GOV.UK.
+9. ✅ Design-system audit: this document rewritten to match both sites, truncated docs samples repaired, component coverage tabulated (§5.6).
+10. ✅ Both sites published on Spacefast and verified live (§7.1): every page 200, stylesheets and scripts byte-identical, no content lost in the upload.
+11. ✅ The full journey for one piece of content is built: homepage → Transport and Streets → Roads and highways → Report a pothole. Every page type in `SITEMAP.md` now exists once.
+12. ✅ Homepage header: a bold welcome and a labelled search stacked in the first two columns of a three-column band; placeholders removed from every form.
+13. **Now**: build out the rest of the demo — a second section page using Concept 2 (task-based) or Concept 3 (status hub — needs the update list item first), or an alternate homepage to compare strategies.
+14. Build the first marketing-shaped pattern (hero / campaign band) once the skeleton above is settled.
+15. Pick or blend a navigation strategy per content type with stakeholders, using the working demo.
+16. **Style guide**: real palette, type and iconography into `css/styles.css`, replacing the ramp and the placeholder glyphs. Component markup should need little or no change.
+17. **Component suite**: document props, variants and accessibility notes properly, and align with standard Jadu components so it can plug into the CMS.
+18. **GitHub Pages**: one repo per site, published from the folder contents with `.nojekyll` and a `.DS_Store` gitignore, and the five hard-coded demo URLs updated (§7.1).
+
+## 13. How to change something
+
+**A token** → edit `:root` in `Demo/css/styles.css`, mirror it into `Docs/css/styles.css`, update the matching table in `docs/tokens.html`, and update §8 here. Remember `--leading-*` alongside every `--text-*`.
+
+**A component's CSS** → its one section in `css/styles.css`, tokens only (no hard-coded colours or pixel sizes), in both sites. If a page needs a variation, add a `--modifier` to the shared component; never fork the CSS for one page.
+
+**Document a component** → add a `<section aria-labelledby>` to `docs/components.html` with a `<p>` explanation, a `<div class="preview" data-sample>` holding the exact markup (`.preview--flush` for full-width things like the header, page header, feedback and footer), and accessible ids that don't collide with the demo's. `docs.js` turns the preview's `innerHTML` into the copyable sample, so the preview must be copy-paste correct on its own.
+
+**A new demo page** → copy the shell from `transport-and-streets.html`, keep header, page header/breadcrumb, callout, feedback and footer untouched, change only the body region inside `.container.page-body`. Wire it into the header menu, the footer and the homepage cards so it is reachable, and add it to the matching section in `SITEMAP.md`.
+
+**New behaviour** → `js/components.js`, framework-free, no dependencies, both copies identical, loaded with a plain `<script defer>`. If it can be done in CSS, it should be: no component gets a script habit.
+
+**A published URL** → the demo's origin is hard-coded in exactly five places (§7.1); change all five together or the docs point at a site that has moved. After an upload, allow for the host's ten-minute edge cache, then load `/` and one sub-page: a renamed page surfaces as a 404 through the `.html` rewrite, not in the local file listing.
+
+**Then** → update §5 and §5.6 here in the same change.
+
+## 14. Known gaps and inconsistencies
+
+Honest list, so nobody has to rediscover these:
+
+- **The update list item is not built** (§5.3). Concept 3 cannot be built without it.
+- **The accordion has no demo page.** It is styled and documented but never used in context.
+- **`task-tile--inline`, `icon-button` and the icon-left button are docs-only.** They exist, they are documented, but no page exercises them.
+- **`js/docs.js` samples can carry docs-specific ids.** The previews are copy-paste markup, so duplicated `id`s (e.g. `doc-q`) must stay unique per page; check before adding a preview.
+- **The callout's border is invisible**: `.callout` sets `background: --color-surface-muted` and `border: --color-border-subtle`, which are both grey-20. Harmless, but the border is currently doing nothing — either drop it or re-point one token.
+- **`--color-border` (grey-40) appears only on search inputs.** Every other edge uses `--border-strong` or `--border-subtle`; the middle step is nearly unused.
+- **The docs header and footer are reduced variants** (§5.1) with no Menu/Search and no link columns. That is intentional, but it means `components.html` is the only place the full header is demonstrable — and it must stay repaired.
+- **`grep` for `tokens.css` / `components.css` will find nothing**: those filenames from earlier drafts no longer exist. The single stylesheet is `css/styles.css`.
+- **The site map is a plan, not a build.** `SITEMAP.md` is a plain markdown list of the sections and the pages under them. It changes no page in either site. Four demo pages exist: `index.html`, `transport-and-streets.html`, `roads-and-highways.html` and `report-a-pothole.html`. Everything else in that file is a proposal.
+- **Nothing links to the docs.** The demo has no documentation link, so the docs URL is share-only until that is added.
+- **No `favicon.ico` in either folder.** The host injects one; on GitHub Pages `/favicon.ico` will 404 on every page.
+- **`404.html` is in both folders, but only GitHub Pages is known to serve it.** Unknown paths on Spacefast got the host's own default page at the audit, not the styled one. Check this again after the move.
+- **Index-blocking is a host setting, not a file** (§7.1), so indexability changes silently the moment either site moves host.
+- **The served HTML is not the file on disk** — the host injects a script, share-image meta and a favicon. Never diff live source against the repo, and never copy a snippet out of "View source".
+- **Folder names have spaces and an en dash**, so paths must be quoted in every shell command (§7).
