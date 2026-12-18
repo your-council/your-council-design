@@ -6,7 +6,7 @@ jobs:
   patch:
     runs-on: ubuntu-latest
     steps:
-      - run: echo patching
+      - uses: actions/checkout@v4
       - run: python3 patch_design.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
