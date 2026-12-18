@@ -1,10 +1,10 @@
-import base64, json, os, urllib.request
+import base64, json, os, traceback, urllib.request
 
 repo = "your-council/your-council-design"
-path = "DESIGN.md"
 branch = "main"
 token = os.environ["GITHUB_TOKEN"]
 headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json"}
+base = "https://api.github.com/repos/" + repo
 
 
 def api(method, url, body=None):
@@ -15,21 +15,30 @@ def api(method, url, body=None):
     return json.loads(raw) if raw else None
 
 
-base = "https://api.github.com/repos/" + repo
+def put(path, text, msg, sha=None):
+    body = {"message": msg, "content": base64.b64encode(text.encode()).decode(), "branch": branch}
+    if sha:
+        body["sha"] = sha
+    return api("PUT", base + "/contents/" + path, body)
+
+
+log = []
 old = "Both site repos are connected to their Spacefast spaces, and the first build from each repo is live at the URLs above. The five hard-coded demo URLs do not change while the sites stay on Spacefast."
 new = "Both site repos are connected to their Spacefast spaces, and the first build from each repo is live at the URLs above. **Spacefast builds are started by hand** with the \"Build Now\" button in the space's Builds page. Auto build is off for now. To publish a change: commit and push to `main` in the site repo, open the Spacefast Builds page, then click Build Now. The five hard-coded demo URLs do not change while the sites stay on Spacefast."
-
-cur = api("GET", base + "/contents/" + path + "?ref=" + branch)
-text = base64.b64decode(cur["content"]).decode()
-if new in text:
-    print("already patched")
-else:
-    assert text.count(old) == 1, "old sentence not found exactly once"
-    text = text.replace(old, new)
-    msg = "docs: record that Spacefast builds are started by hand\n\n\ud83e\udd16 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>"
-    who = {"name": "John Kelly", "email": "johnkellydesign@gmail.com"}
-    api("PUT", base + "/contents/" + path, {"message": msg, "content": base64.b64encode(text.encode()).decode(), "sha": cur["sha"], "branch": branch, "author": who, "committer": who})
-
-for p in [".github/workflows/patch-design.yml", "patch_design.py"]:
-    c = api("GET", base + "/contents/" + p + "?ref=" + branch)
-    api("DELETE", base + "/contents/" + p, {"message": "chore: remove one-time patch job\n\n\ud83e\udd16 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>", "sha": c["sha"], "branch": branch})
+try:
+    cur = api("GET", base + "/contents/DESIGN.md?ref=" + branch)
+    text = base64.b64decode(cur["content"]).decode()
+    if new in text:
+        log.append("already patched")
+    elif text.count(old) != 1:
+        log.append("old sentence count = %d" % text.count(old))
+    else:
+        put("DESIGN.md", text.replace(old, new), "docs: record that Spacefast builds are started by hand\n\n🤖 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>", cur["sha"])
+        log.append("DESIGN.md patched")
+except Exception:
+    log.append(traceback.format_exc())
+try:
+    res = api("GET", base + "/contents/patch_design.py?ref=" + branch)
+    put("patch-result.txt", "\n".join(log) + "\n", "chore: write patch result\n\n🤖 Generated with Codebuff\n\nCo-Authored-By: Codebuff <noreply@codebuff.com>", res.get("sha"))
+except Exception:
+    pass
