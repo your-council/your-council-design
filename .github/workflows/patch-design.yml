@@ -1,0 +1,11 @@
+name: patch-design
+on: push
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python3 patch_design.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
