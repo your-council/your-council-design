@@ -2,7 +2,7 @@
 
 Status: **Stage 1 — Wireframes (black & white, structure only)**
 Owner: John Kelly
-Last updated: 2026-12-18
+Last updated: 2026-12-22
 
 > **This file describes the system as it is built.** The two sites are the source of truth for markup and CSS; this document explains and records them. When you change a component, a token, a page or a file name in either site, change the matching line here at the same time. §14 lists everything that is not yet built, not yet documented, or knowingly inconsistent — check it before promising a component to anyone.
 
@@ -79,7 +79,7 @@ Two variants of the top of the page, and they are not interchangeable:
 - **Homepage** — a full-width tinted band (`.home-header`) placed directly inside `<main>`, with no breadcrumb: a breadcrumb on the site homepage would only point back to itself. The `h1`, intro and in-page search stack vertically in that order, with a visible label (`.search-label`) above the search and the large search variant (`.search--lg`). One column on small screens; from 40rem the band is a three-column grid and the content wrapper spans the first two columns, so the third column stays empty. The band has extra vertical padding. The rest of the page sits in `<div class="container page-body">`. Used by `index.html`.
 - **Standard page** — no breadcrumb, then `h1` and intro: `<main id="main-content" class="container page-body">`. The default variant stays available for documents and inner standard pages, in the body on the page background.
 - **Service or topic homepage** — a full-width tinted band (`.page-header`, `--color-page-header-bg`) carrying `breadcrumb--in-header`, the `h1` and an optional one-line intro. Used by `transport-and-streets.html`. The band is placed directly inside `<main>`, *outside* the container, so its background runs edge to edge while the content still lines up; the rest of the page then sits in `<div class="container page-body">`.
-- **Content page** — one question or one task, and no page below it. No band: the default breadcrumb sits in the page body on the page background, above the `h1`, and the container carries `container--narrow`, which caps the text column at 40rem plus the gutters. Used by `report-a-pothole.html` (`<main id="main-content" class="container container--narrow page-body">`).
+- **Content page** — one question or one task, and no page below it. No band. The default breadcrumb sits in its own standard `.container` directly inside `<main>`, at the top of the page, so its left edge and its distance below the header match the in-header breadcrumb. The `h1` and body then sit in a separate `<div class="container container--narrow">`, which caps the text column at 40rem plus the gutters. Used by `report-a-pothole.html` (`<main id="main-content">`).
 
 A **topic homepage** (`roads-and-highways.html`) uses the same band and full `.container` as a category homepage, so the breadcrumb, `h1` and intro sit in the same place at both levels. Its body is a set of link lists, not cards; `.link-list` caps each list at 40rem so the rows stay readable.
 
@@ -101,7 +101,7 @@ Each component is a class in the shared stylesheet plus the markup pattern that 
   - Progressive enhancement: page markup is authored **expanded** (`aria-expanded="true"`, panels visible, both icons present). `js/components.js` collapses them on load. Without JavaScript the menu and search stay open and usable.
 - **Homepage header** (`.home-header`, `.home-header__inner`, `.home-header__content`, `.home-header__intro`, `.home-header__search`) — the tinted welcome band at the top of the homepage: `h1`, intro and a labelled `.search--lg` stacked in one column. See §4. The search input takes its label from `.search-label` (see §5.2).
 - **Page header** (`.page-header`, `.page-header__intro`, `.page-body`) — the tinted band described in §4. Intro is optional and capped at 40rem.
-- **Breadcrumb** (`.breadcrumb`, `.breadcrumb--in-header`) — one component, two variants. Default: sits in the page body on the page background, above the `h1`, and lists the ancestors with no `aria-current`, because the `h1` below names the page; used by `report-a-pothole.html`. In-header: no background of its own, ancestors only, extra bottom padding inside the band; used by the category and topic homepages. Add `aria-current="page"` to the last crumb only where a page has no `h1`.
+- **Breadcrumb** (`.breadcrumb`, `.breadcrumb--in-header`) — one component, two variants. Default: sits at the top of `<main>` in a standard `.container` on the page background, above the `h1`, and lists the ancestors with no `aria-current`, because the `h1` below names the page; used by `report-a-pothole.html`. In-header: no background of its own, ancestors only, extra bottom padding inside the band; used by the category and topic homepages. Both variants share the same left edge and the same top padding, so the breadcrumb does not move as the user goes from page to page. Add `aria-current="page"` to the last crumb only where a page has no `h1`.
 - **Contact / help callout** (`.callout`, `.callout__text`) — icon in a large inverted circle, heading, one line of text, trailing-chevron button, on `--color-surface-muted`. Same structure, three copy variants across the concepts: "Not sure where to start?", "Can't find what you need?", "Need help?". Bottom of the page body, above the feedback band.
 - **Page feedback** (`.feedback`, with `.feedback__inner`, `.feedback__title`, `.feedback__option`, `.feedback__report`) — "Is this page useful?" with Yes/No and a "Report a problem with this page". A labelled `<section>` **outside `<main>`**, between main and footer, in its own white band with a hairline top border.
   - Type: the whole band uses `--text-16` (16px), like GOV.UK's component, set once on `.feedback`. The question inherits it (`font-size: inherit`), so there is no second type declaration to keep in step. The buttons pick it up through their own `font: inherit`.
@@ -113,7 +113,7 @@ Each component is a class in the shared stylesheet plus the markup pattern that 
 ### 5.2 Navigation and finding things
 
 - **Search bar** (`.search`, `.search--lg`) — input plus filled icon submit button, used inline in the page body (homepage only) and inside `#search-panel`. The input has `type="search"`, `role="search"` on the form, and a **visible** `<label for>` above the field in `.search-label` (bold, `--space-2` below). `.search--lg` enlarges the input type to `--text-24` and the button to 4rem for the homepage header. **No form in either site uses placeholder text** (§10). Category and topic homepages rely on the header Search toggle, so a page never has a second search.
-- **Task icon tile** (`.task-tile`) — one component, two variants: stacked (default; icon over bold centred label) and `.task-tile--inline` (icon left). Six per grid, in `.grid--6` on both the homepage and a section page. In wireframes the icon is a letter or glyph inside `.icon`; the concept mockups show outline pictograms (see §11).
+- **Task icon tile** (`.task-tile`) — icon over a bold centred label. Six per grid, in `.grid--6` on both the homepage and a section page. In wireframes the icon is a letter or glyph inside `.icon`; the concept mockups show outline pictograms (see §11).
 - **"View all X" link** (`.view-all`) — label plus trailing chevron, pushed to the foot of a card with `margin-top: auto` so cards of unequal length still align. Also used as a plain, unadorned text link under a grid (as on `transport-and-streets.html`, "View all tasks and services").
 
 ### 5.3 Content grouping
@@ -121,13 +121,12 @@ Each component is a class in the shared stylesheet plus the markup pattern that 
 - **Copy list** (`.copy-list`) — a plain bulleted or numbered list in body copy: what you need, steps, a list of points. Each item gets `--space-1` (4px) bottom margin, the nearest token on our scale to the 5px GOV.UK puts on a standard list item; GOV.UK's 10px is only its extra-spaced variant. Component lists (utility bar, header nav, breadcrumb, service cards, link lists, footer, docs nav) do not use this class and keep their own gaps or hairlines. Used by `report-a-pothole.html` and the docs prose.
 - **Service card** (`.service-card`) — heading, optional icon in the heading slot, plain list of links, "View all" link at the foot. With an icon it reads as a **task category card** (Concept 2's "Report something" / "Apply or request"); it is the same component, not a second one.
 - **Link list** (`.link-list`) — the content pages of a topic, on a topic homepage: one link per row, hairline between rows, trailing chevron, the whole row clickable. A long topic is grouped under `h2` headings ("Report a problem", "Roadworks and maintenance") rather than listed flat. The list is capped at 40rem so the rows stay readable in the wide container. Used by `roads-and-highways.html`.
-- **Accordion** (`.accordion`, `.accordion__heading`, `.accordion__trigger`, `.accordion__panel`) — a real `<button aria-expanded aria-controls>` inside an `<h3>` controls the panel; the `+`/`−` marker is CSS generated content. Panels are authored open and readable without JS; `js/components.js` applies the collapsed state. Built and documented, but **not yet used on a demo page** (Concept 3 only).
-- **Update list item** — icon, heading, one line, trailing chevron, inside a bordered panel (Concept 3's "Current travel and service updates"). **Not built.** When built, each update type needs a distinct outline icon so status is never carried by colour.
+- **Accordion** (`.accordion`, `.accordion__heading`, `.accordion__trigger`, `.accordion__panel`) — a real `<button aria-expanded aria-controls>` inside an `<h3>` controls the panel; the `+`/`−` marker is CSS generated content. Panels are authored open and readable without JS; `js/components.js` applies the collapsed state. Used on `report-a-pothole.html` ("Common questions").
+- **Update list item** (`.update-list`, `.update-list__text`, `.update-list__title`, `.update-list__summary`) — a bordered panel of one or more updates: icon, bold title, one line of detail, trailing chevron, each row a link. Give each update type its own icon so status is never carried by colour. Used by `transport-and-streets.html` for "Current updates"; it is also Concept 3's "Current travel and service updates".
 
 ### 5.4 Actions
 
-- **Button** (`.button`) — one visual style: 2px `--color-border-strong` border, white fill, black text. No primary/secondary distinction yet, that is a style-guide decision. Structural variants that do exist: `.button--lg`, `.button--chevron` (trailing `›`), and icon-left by putting a `.icon` first.
-- **Icon button** (`.icon-button`) — square 2.5rem, icon only, with visually hidden text. Documented; the demo header uses `.header-toggle` instead, so this is currently a docs-only component.
+- **Button** (`.button`) — one visual style: 2px `--color-border-strong` border, white fill, black text. No primary/secondary distinction yet, that is a style-guide decision. Structural variants that do exist: `.button--lg` and `.button--chevron` (trailing `›`).
 - **Icon circle** (`.icon`) — 1.5rem circle, 1px `currentColor` border, glyph inside; 2rem inside a task tile, 3rem inverted (white glyph on black) inside a callout. It is a *placeholder* for real iconography, and it is `aria-hidden` whenever adjacent text carries the meaning.
 
 ### 5.5 Layout primitives
@@ -154,19 +153,17 @@ Each component is a class in the shared stylesheet plus the markup pattern that 
 | Breadcrumb (in-header) | ✅ | ✅ | ✅ | |
 | Search bar | ✅ | ✅ | ✅ | page body and header panel |
 | Task tile (stacked) | ✅ | ✅ | ✅ | |
-| Task tile (inline) | ✅ | — | ✅ | docs only |
 | Service card | ✅ | ✅ | ✅ | with and without icon |
 | View all link | ✅ | ✅ | ✅ | |
 | Link list | ✅ | ✅ | ✅ | topic homepage |
 | Copy list | ✅ | ✅ | ✅ | body copy in demo and docs |
-| Accordion | ✅ | — | ✅ | not on a demo page yet |
-| Update list item | — | — | — | Concept 3 only, to build |
+| Accordion | ✅ | ✅ | ✅ | common questions on Report a pothole |
+| Update list | ✅ | ✅ | ✅ | current updates panel on Transport and Streets |
 | Callout | ✅ | ✅ | ✅ | |
 | Page feedback | ✅ | ✅ | ✅ | |
 | Site footer | ✅ | ✅ | ✅ | full variant |
 | Footer note variant | ✅ | — | ✅ | docs site chrome |
-| Button (`--lg`, `--chevron`, icon-left) | ✅ | ✅ | ✅ | chevron on the category pages, `--lg` on the content page; icon-left docs only |
-| Icon button | ✅ | — | ✅ | docs only |
+| Button (`--lg`, `--chevron`) | ✅ | ✅ | ✅ | chevron on the category pages, `--lg` on the content page |
 | Icon circle | ✅ | ✅ | ✅ | |
 | Container / section / grid | ✅ | ✅ | ✅ | |
 | Narrow content column | ✅ | ✅ | ✅ | content page and 404 |
@@ -211,9 +208,9 @@ Your Council/
 ├── Concepts/                      three concept mockups (PNG, colour) — reference only
 ├── Your Council Wireframes – Demo/
 │   ├── index.html                 council homepage: home header band with welcome text and labelled search, popular tasks, services, callout
-│   ├── transport-and-streets.html the one fully built section page (Concept 1)
+│   ├── transport-and-streets.html the one fully built section page (Concept 1), with a current updates panel
 │   ├── roads-and-highways.html    topic homepage: page header band, intro, three link lists
-│   ├── report-a-pothole.html      content page: default breadcrumb, narrow column, start button
+│   ├── report-a-pothole.html      content page: default breadcrumb, narrow column, common questions accordion, start button
 │   ├── 404.html                   page not found: h1 and three paragraphs, no breadcrumb, no feedback
 │   ├── css/
 │   │   └── styles.css             the whole design system: tokens, base, layout, components
@@ -288,7 +285,7 @@ No colour beyond a greyscale ramp. This keeps every future skin (light, dark, hi
   --color-surface: var(--grey-0);           /* cards, header, inputs, feedback, footer */
   --color-surface-muted: var(--grey-20);    /* callout, code blocks, toggle hover */
   --color-page-header-bg: var(--grey-20);   /* full-width page header band */
-  --color-border: var(--grey-40);           /* input borders */
+  --color-border: var(--grey-40);           /* input borders, callout edge */
   --color-border-subtle: var(--grey-20);    /* cards, tiles, header/footer hairlines */
   --color-border-strong: var(--grey-100);   /* buttons, active toggle underline, footer rule */
   --color-text: var(--grey-100);
@@ -350,7 +347,7 @@ Notes on the values, so nobody "fixes" them by accident:
 
 ## 9. Naming conventions
 
-- **CSS**: BEM-ish — `.component`, `.component__part`, `.component--variant` (`.task-tile`, `.task-tile__label`, `.task-tile--inline`). Variants modify the shared component; they never duplicate it.
+- **CSS**: BEM-ish — `.component`, `.component__part`, `.component--variant` (`.accordion`, `.accordion__trigger`, `.breadcrumb--in-header`). Variants modify the shared component; they never duplicate it.
 - **Files**: kebab-case. Demo pages are named after the service slug (`transport-and-streets.html`). Docs pages are named after their subject (`components.html`, `tokens.html`). One stylesheet per site plus one docs-only stylesheet; there are no per-component files.
 - **Tokens**: `--category-noun` (`--color-border-subtle`, `--space-4`), and the numeric step is the value's role, not its pixel count. Type tokens are `--text-<px>` / `--leading-<px>` at the small-screen size.
 - **Icons**: when real icons arrive, name them for meaning, not appearance (`icon-pothole.svg`, not `icon-triangle.svg`), so a later icon swap does not require renaming references.
@@ -393,12 +390,14 @@ Wireframe stage is exactly when structural accessibility is cheapest. Retrofitti
 10. ✅ Both sites published on Spacefast and verified live (§7.1): every page 200, stylesheets and scripts byte-identical, no content lost in the upload.
 11. ✅ The full journey for one piece of content is built: homepage → Transport and Streets → Roads and highways → Report a pothole. Every page type in `SITEMAP.md` now exists once.
 12. ✅ Homepage header: a bold welcome and a labelled search stacked in the first two columns of a three-column band; placeholders removed from every form.
-13. **Now**: build out the rest of the demo — a second section page using Concept 2 (task-based) or Concept 3 (status hub — needs the update list item first), or an alternate homepage to compare strategies.
-14. Build the first marketing-shaped pattern (hero / campaign band) once the skeleton above is settled.
-15. Pick or blend a navigation strategy per content type with stakeholders, using the working demo.
-16. **Style guide**: real palette, type and iconography into `css/styles.css`, replacing the ramp and the placeholder glyphs. Component markup should need little or no change.
-17. **Component suite**: document props, variants and accessibility notes properly, and align with standard Jadu components so it can plug into the CMS.
-18. **GitHub Pages**: one repo per site, published from the folder contents with `.nojekyll` and a `.DS_Store` gitignore, and the five hard-coded demo URLs updated (§7.1).
+13. ✅ Callout edge and component coverage tidied: the callout border uses `--color-border`; the update list is built and used on Transport and Streets; the accordion is used on Report a pothole; unused docs-only variants are removed (§5.6, §14).
+14. ✅ Breadcrumb position fixed from page to page: the content page breadcrumb now sits in a standard container at the top of the page, level with the in-header breadcrumb on the homepages (§4, §5).
+15. **Now**: build out the rest of the demo — a second section page using Concept 2 (task-based) or Concept 3 (status hub), or an alternate homepage to compare strategies.
+16. Build the first marketing-shaped pattern (hero / campaign band) once the skeleton above is settled.
+17. Pick or blend a navigation strategy per content type with stakeholders, using the working demo.
+18. **Style guide**: real palette, type and iconography into `css/styles.css`, replacing the ramp and the placeholder glyphs. Component markup should need little or no change.
+19. **Component suite**: document props, variants and accessibility notes properly, and align with standard Jadu components so it can plug into the CMS.
+20. **GitHub Pages**: one repo per site, published from the folder contents with `.nojekyll` and a `.DS_Store` gitignore, and the five hard-coded demo URLs updated (§7.1).
 
 ## 13. How to change something
 
@@ -420,12 +419,7 @@ Wireframe stage is exactly when structural accessibility is cheapest. Retrofitti
 
 Honest list, so nobody has to rediscover these:
 
-- **The update list item is not built** (§5.3). Concept 3 cannot be built without it.
-- **The accordion has no demo page.** It is styled and documented but never used in context.
-- **`task-tile--inline`, `icon-button` and the icon-left button are docs-only.** They exist, they are documented, but no page exercises them.
 - **`js/docs.js` samples can carry docs-specific ids.** The previews are copy-paste markup, so duplicated `id`s (e.g. `doc-q`) must stay unique per page; check before adding a preview.
-- **The callout's border is invisible**: `.callout` sets `background: --color-surface-muted` and `border: --color-border-subtle`, which are both grey-20. Harmless, but the border is currently doing nothing — either drop it or re-point one token.
-- **`--color-border` (grey-40) appears only on search inputs.** Every other edge uses `--border-strong` or `--border-subtle`; the middle step is nearly unused.
 - **The docs header and footer are reduced variants** (§5.1) with no Menu/Search and no link columns. That is intentional, but it means `components.html` is the only place the full header is demonstrable — and it must stay repaired.
 - **`grep` for `tokens.css` / `components.css` will find nothing**: those filenames from earlier drafts no longer exist. The single stylesheet is `css/styles.css`.
 - **The site map is a plan, not a build.** `SITEMAP.md` is a plain markdown list of the sections and the pages under them. It changes no page in either site. Four demo pages exist: `index.html`, `transport-and-streets.html`, `roads-and-highways.html` and `report-a-pothole.html`. Everything else in that file is a proposal.
