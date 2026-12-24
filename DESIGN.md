@@ -2,7 +2,7 @@
 
 Status: **Stage 1 — Wireframes (black & white, structure only)**
 Owner: John Kelly
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 
 > **This file describes the system as it is built.** The two sites are the source of truth for markup and CSS; this document explains and records them. When you change a component, a token, a page or a file name in either site, change the matching line here at the same time. §14 lists everything that is not yet built, not yet documented, or knowingly inconsistent — check it before promising a component to anyone.
 
@@ -121,7 +121,7 @@ Each component is a class in the shared stylesheet plus the markup pattern that 
 - **Copy list** (`.copy-list`) — a plain bulleted or numbered list in body copy: what you need, steps, a list of points. Each item gets `--space-1` (4px) bottom margin, the nearest token on our scale to the 5px GOV.UK puts on a standard list item; GOV.UK's 10px is only its extra-spaced variant. Component lists (utility bar, header nav, breadcrumb, service cards, link lists, footer, docs nav) do not use this class and keep their own gaps or hairlines. Used by `report-a-pothole.html` and the docs prose.
 - **Service card** (`.service-card`) — heading, optional icon in the heading slot, plain list of links, "View all" link at the foot. With an icon it reads as a **task category card** (Concept 2's "Report something" / "Apply or request"); it is the same component, not a second one.
 - **Link list** (`.link-list`) — the content pages of a topic, on a topic homepage: one link per row, hairline between rows, trailing chevron, the whole row clickable. A long topic is grouped under `h2` headings ("Report a problem", "Roadworks and maintenance") rather than listed flat. The list is capped at 40rem so the rows stay readable in the wide container. Used by `roads-and-highways.html`.
-- **Accordion** (`.accordion`, `.accordion__heading`, `.accordion__trigger`, `.accordion__panel`) — a real `<button aria-expanded aria-controls>` inside an `<h3>` controls the panel; the `+`/`−` marker is CSS generated content. Panels are authored open and readable without JS; `js/components.js` applies the collapsed state. Trigger titles are statements, never questions ("How long a repair takes", "Reporting a pothole on a pavement"), because no input follows them (§10). Used on `report-a-pothole.html` ("Common questions").
+- **Accordion** (`.accordion`, `.accordion__heading`, `.accordion__trigger`, `.accordion__panel`) — a real `<button aria-expanded aria-controls>` inside an `<h3>` controls the panel; the `+`/`−` marker is CSS generated content. Panels are authored open and readable without JS; `js/components.js` collapses every panel on load, so all accordions start closed. Trigger titles are statements, never questions ("How long a repair takes", "Reporting a pothole on a pavement"), because no input follows them (§10). Used on `report-a-pothole.html` ("Common questions").
 - **Update list item** (`.update-list`, `.update-list__text`, `.update-list__title`, `.update-list__summary`) — a bordered panel of one or more updates: icon, bold title, one line of detail, trailing chevron, each row a link. Give each update type its own icon so status is never carried by colour. Used by `transport-and-streets.html` for "Current updates"; it is also Concept 3's "Current travel and service updates".
 
 ### 5.4 Actions
@@ -361,7 +361,7 @@ Wireframe stage is exactly when structural accessibility is cheapest. Retrofitti
 - Icon-only controls carry visually hidden text (`.visually-hidden`). Placeholder `.icon` glyphs next to real text are `aria-hidden="true"`.
 - **Forms use visible labels, never placeholder text.** Every field has a `<label for>` that stays visible above it (`.search-label`). Placeholder text disappears as soon as the user types and is not a reliable label for assistive technology or translation, so no form in either site uses the `placeholder` attribute.
 - Header toggles are `<button aria-expanded aria-controls>`; panels are authored open and collapsed by JS, so menu links and search survive with no JavaScript. Escape closes an open panel and returns focus to its toggle.
-- The accordion is a real button with `aria-expanded` and `aria-controls` inside a heading; its content is in the DOM in the markup, not injected by script.
+- The accordion is a real button with `aria-expanded` and `aria-controls` inside a heading; its content is in the DOM in the markup, not injected by script. Panels are authored open and collapsed by JS on load, so all accordions start closed.
 - Focus is always visible: a 3px solid `--color-focus` outline with 2px offset, inverted (`--color-topbar-text`, offset −3px) on the black utility bar. Check every interactive component with keyboard only.
 - Colour must never be the only signal. There is none yet, and when colour arrives, update types, statuses and errors must also carry an icon and text.
 - Contrast: body text is grey-100 on white or grey-10. Muted text (grey-60) clears 4.5:1 **on white only** — it is 4.2:1 on the grey-10 page background, so `--color-text-muted` belongs on white surfaces (it is currently used only by `.site-footer__note`). Don't go lighter than grey-60 for text anywhere.
