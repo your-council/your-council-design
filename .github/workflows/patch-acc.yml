@@ -1,0 +1,16 @@
+name: patch-acc
+on: push
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 patch_acc.py
+      - run: |
+          git config user.name "John Kelly"
+          git config user.email "johnkellydesign@gmail.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "docs: accordion trigger titles are statements"
+          git push
